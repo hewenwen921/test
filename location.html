@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>获取您的位置</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      background: #f9f9f9;
+      padding: 20px;
+      margin: 0;
+      color: #333;
+    }
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .btn-location {
+      background: #1890ff; /* 蓝色主按钮 */
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      font-size: 18px;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 20px 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-location:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .result {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .status {
+      color: #ff4d4f; /* 红色状态提示 */
+      font-weight: bold;
+      min-height: 24px;
+      margin: 10px 0;
+    }
+    .copy-btn {
+      background: #52c41a; /* 绿色复制按钮 */
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>📍 获取您的当前位置</h2>
+    <p>用于推荐附近的旅游路线或服务</p>
+
+    <div class="status" id="status">点击下方按钮获取位置</div>
+
+    <button id="getLocationBtn" class="btn-location" onclick="getLocation()">
+      🗺️ 获取位置
+    </button>
+
+    <div class="result" id="resultBox">
+      <p><strong>纬度 (Latitude):</strong></p>
+      <p id="lat"></p>
+      <p><strong>经度 (Longitude):</strong></p>
+      <p id="lng"></p>
+      <button class="copy-btn" onclick="copyToClipboard()">复制位置</button>
+    </div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const resultBox = document.getElementById('resultBox');
+    const latEl = document.getElementById('lat');
+    const lngEl = document.getElementById('lng');
+    const btn = document.getElementById('getLocationBtn');
+
+    function getLocation() {
+      // 1. 检查浏览器是否支持 Geolocation
+      if (!navigator.geolocation) {
+        statusEl.textContent = "您的浏览器不支持定位功能";
+        return;
+      }
+
+      // 2. 检查是否为 HTTPS（生产环境必需）
+      if (location.protocol !== 'https:' && !location.hostname.includes('localhost')) {
+        statusEl.innerHTML = "出于安全要求，定位功能仅在 <strong>HTTPS</strong> 网站下可用";
+        btn.disabled = true;
+        return;
+      }
+
+      statusEl.textContent = "正在请求位置权限，请稍候...";
+      btn.disabled = true;
+
+      // 3. 调用 Geolocation API
+      navigator.geolocation.getCurrentPosition(
+        // 成功回调
+        (position) => {
+          const lat = position.coords.latitude.toFixed(6);
+          const lng = position.coords.longitude.toFixed(6);
+
+          latEl.textContent = lat;
+          lngEl.textContent = lng;
+          resultBox.style.display = 'block';
+          statusEl.textContent = "✅ 位置获取成功！";
+          statusEl.style.color = "#52c41a";
+        },
+        // 失败回调
+        (error) => {
+          btn.disabled = false;
+          switch (error.code) {
+            case error.PERMISSION_DENIED:
+              statusEl.textContent = "❌ 您拒绝了位置权限，请在浏览器设置中允许";
+              break;
+            case error.POSITION_UNAVAILABLE:
+              statusEl.textContent = "位置信息不可用，请检查 GPS 是否开启";
+              break;
+            case error.TIMEOUT:
+              statusEl.textContent = "定位请求超时，请重试";
+              break;
+            default:
+              statusEl.textContent = "定位失败：" + error.message;
+          }
+        },
+        // 配置选项
+        {
+          enableHighAccuracy: true, // 启用高精度（使用 GPS）
+          timeout: 10000,           // 10 秒超时
+          maximumAge: 60000         // 1 分钟内的缓存位置可复用
+        }
+      );
+    }
+
+    // 复制经纬度到剪贴板
+    function copyToClipboard() {
+      const text = `纬度: ${latEl.textContent}, 经度: ${lngEl.textContent}`;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          alert("已复制！可粘贴到地图或聊天软件中");
+        });
+      } else {
+        // 兼容旧设备
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        alert("已复制位置信息");
+      }
+    }
+  </script>
+</body>
+</html>
